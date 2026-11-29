@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+
+# Daten und Ergebnisse
+Höhenkurven ZIP/
+out/

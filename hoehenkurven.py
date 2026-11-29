@@ -14,6 +14,7 @@ import traceback
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+# PROJ-/GDAL-Pfade anderer Programme (z.B. PostGIS) entfernen, sonst lädt rasterio falsche Projektionsdaten
 for v in ("PROJ_LIB", "PROJ_DATA", "GDAL_DATA"):
     os.environ.pop(v, None)
 
@@ -27,9 +28,11 @@ from shapely.affinity import affine_transform
 from shapely.geometry import LineString, mapping
 from skimage import feature, morphology
 
+# Ordner: Planscans (TIF mit TFWX) und Ausgabe
 HIER = Path(__file__).parent
 PLAENE, ZIEL = HIER / "Höhenkurven ZIP", HIER / "out"
 
+# Parameter je Schritt, Masse in Papier-mm
 # 1 Tinte
 STRICH_MAX = 0.7                    # mm: breitere dunkle Flächen (Gebäude, kräftige Grenzen) sind keine Kurven
 TINTE_TIEF, TINTE_HOCH = 18, 40     # Kontrast zum Papier (0-255), Hysterese
@@ -90,6 +93,7 @@ K3 = np.ones((3, 3), np.uint8)
 
 
 class Plan:
+    # ein Planscan: Bild (RGB), Auflösung in dpi und Georeferenz
     def __init__(self, pfad: Path):
         self.name = pfad.stem
         with rasterio.open(pfad) as src:
@@ -100,6 +104,7 @@ class Plan:
         self.transform = georeferenz(pfad)
 
     def px(self, mm):
+        # Papier-mm -> Pixel
         return mm * self.dpi / 25.4
 
 
@@ -201,6 +206,7 @@ K_CODE = np.array([[1, 2, 4], [128, 0, 8], [64, 32, 16]], np.float32)
 
 
 def kreuzungszahl(sk):
+    # Kreuzungszahl für jedes Skelettpixel (0 ausserhalb des Skeletts)
     s = sk.astype(np.uint8)
     return cv2.LUT(cv2.filter2D(s, cv2.CV_8U, K_CODE, borderType=cv2.BORDER_CONSTANT), KREUZUNG) * s
 
@@ -370,6 +376,7 @@ def ketten(sk) -> list:
 
 
 def pixelmaske(ks: list, form):
+    # Linien als Maske (1 = Pixel einer Linie)
     m = np.zeros(form, np.uint8)
     for k in ks:
         m[tuple(np.array(k).T)] = 1
@@ -377,10 +384,12 @@ def pixelmaske(ks: list, form):
 
 
 def laenge(k) -> float:
+    # Länge einer Pixelkette in Pixel
     return float(np.hypot(*np.diff(np.asarray(k, float), axis=0).T).sum()) if len(k) > 1 else 0.0
 
 
 def geschlossen(k) -> bool:
+    # geschlossene Linie: erster und letzter Punkt gleich
     return len(k) > 3 and tuple(k[0]) == tuple(k[-1])
 
 
@@ -660,6 +669,7 @@ class Feld:
         return 0.5 * np.arctan2(f[:, 1], f[:, 0]), (f[:, 2] * self.plan.px(FELD_SCHRITT) >= sigma) & (koh >= KOHAERENZ)
 
     def richtung(self, punkte, ohne=None, ohne2=None, sigma_min=0.0):
+        # Feldwinkel an beliebigen Punkten, ohne die Linien ohne/ohne2 (die eigene Linie zählt nicht mit)
         punkte = np.atleast_2d(np.asarray(punkte, float))
         if self.baum is None or len(punkte) == 0:
             return np.zeros(len(punkte)), np.zeros(len(punkte), bool)
@@ -1009,20 +1019,27 @@ def kreisabweichung(p):
 
 # ===== Ablauf und Ausgabe =====================================================================================
 def kurven(plan: Plan, melde=print):
+    # ganzer Ablauf für einen Plan -> Höhenkurven als Pixelketten und entfernte Geraden (für das Kontrollbild)
     t0 = time.time()
+    # 1 und 2: Tinte finden, Punkt- und Strichlinien schliessen
     maske = tinte(plan)
     maske |= glieder_verbinden(maske, plan)
+    # 3: Skelett, Linealgeraden weg, Knoten auflösen, kleine Lücken schliessen, in Linienstücke zerlegen
     sk, geraden = geraden_entfernen(morphology.skeletonize(maske), plan)
     sk = knoten_aufloesen(kleine_entfernen(sk, plan, 0.5), plan)           # erst nur Staub (Striche bleiben)
     sk = knoten_aufloesen(kleine_entfernen(morphology.skeletonize(luecken_schliessen(sk, plan)), plan), plan)
     sk &= ~(cv2.dilate((kreuzungszahl(sk) >= 3).astype(np.uint8), K3) > 0)     # verbleibende Knoten trennen
     ks = ketten(sk)
     melde(f"  {len(ks)} Linienstücke {time.time() - t0:.0f}s")
+    # 4: Kurvenfarbe, feine Punktreihen, Strichbreite, Ecken
     ks = farbe_pruefen(ks, plan, melde)
     ks = ecken_trennen(breite_pruefen(punktreihen(ks, plan) if getattr(plan, "farbe_trennt", False) else ks, maske, plan), plan)
+    # 5: Stücke zu Kurven verbinden
     ks = zusammenfuehren(ks, plan, sk.shape, Feld(ks, plan, FELD_LANG[0]))
+    # 6: Regeln (Lineal/Zirkel, quer zum Feld, Kreuzungen), danach nochmals verbinden
     ks = konflikte_aufloesen(quer_entfernen(instrument_entfernen(ks, plan, melde), plan, melde), plan, melde)
     ks = instrument_entfernen(zusammenfuehren(ks, plan, sk.shape, Feld(ks, plan, FELD_LANG[1])), plan, melde, True)
+    # kurze Stücke nur behalten, wenn sie dem Feld folgen; Blattrand und Planrahmen weg
     lang = [laenge(k) >= plan.px(MIN_KURVE) or (geschlossen(k) and laenge(k) >= plan.px(KUPPE_MIN)
                                                 and np.ptp(np.array(k), 0).max() >= plan.px(KREIS_MAX)) for k in ks]
     ks = [k for k, g in zip(ks, lang) if g] + kurz_pruefen([k for k, g in zip(ks, lang) if not g],
@@ -1073,6 +1090,7 @@ def verarbeite(pfad: Path, ziel: Path):
 
 
 def main():
+    # Pläne wählen (Standard: alle, grösste zuerst) und mehrere gleichzeitig in eigenen Prozessen verarbeiten
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("plaene", nargs="*", help="Plannamen ohne .tif (Standard: alle)")
     ap.add_argument("-j", type=int, default=5, help="so viele Pläne gleichzeitig")
