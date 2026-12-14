@@ -1,0 +1,20 @@
+# Behördenmodell als Band, Kap. 5.8 / 6.6. Aufruf im Ordner Behoerdenmodell: python behoerdenmodell.py hinderrain.yaml
+gebiet: Hinderrain
+ausgabe: ausgabe/hinderrain
+perimeter: {datei: daten/perimeter_hinderrain.geojson}
+landxml: [../A19_Alle-Geländemodelle.xml]
+referenz: {landxml_flaeche: HK-Kanton-2}
+plaene: daten/plaene_hinderrain.csv
+av:
+  gebaeude: {datei: daten/261511_AV_hinterrain.DXF, layer: "01211"}
+  strassen: {datei: daten/261511_AV_hinterrain.DXF, layer: "01221"}
+  kontrollflaechen: {datei: daten/hinderrain-freieflaeche.dxf, layer: CONSTRUCTION_AREA}
+baugesuche: daten/knickpunkte_hinderrain.csv
+profile:
+  - name: Profil 1
+    punkte: [[2667533.2284, 1209553.7723], [2667758.2284, 1209552.4346]]
+  - name: Baubewilligung 110/1964-3
+    punkte: [[2667650.4, 1209534.7], [2667698.0, 1209577.6]]
+parameter:
+  band: fest
+  band_wert: 0.6   # 2 x Median NMAD der unabhängigen Pläne beider Testgebiete (0,28 m), aufgerundet
