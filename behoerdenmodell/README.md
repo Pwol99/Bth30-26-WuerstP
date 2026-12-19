@@ -8,7 +8,8 @@ Die Thesis zitiert dieses Repository in Version 1.0 (Tag `v1.0`). Die Zeilennumm
 
 | Datei | Inhalt | Kap. |
 |---|---|---|
-| `behoerdenmodell.py` | Herleitung des Bandes, Version 1.1 | 5.8, 6.6 |
+| `behoerdenmodell.py` | Herleitung des Bandes, Version 1.2 (mit Übergangszonen) | 5.8, 6.6 |
+| `abb_ablauf.py` | Abbildung 12, Ablauf mit Zeilennummern aus behoerdenmodell.py | 5.8 |
 | `ifc_export.py` | LandXML des Behördenmodells nach IFC 4.3 | 5.8 |
 | `dxf_export.py` | LandXML des Behördenmodells nach DXF R12 (3D-Flächen) | 5.8 |
 | `abb_thesis.py`, `abb_3d.py` | Abbildungen zum Behördenmodell | 6.6 |
@@ -63,6 +64,7 @@ Die Spalte `nmad` der Plantabelle ist in den Vorlagen mit den Werten aus Tabelle
 4. Layernamen im DXF.
 5. `sigma_referenz` (Genauigkeit DTM 2024, Vorlage 0,10 m).
 6. `band_wert`: festes Band U in m (Thesis 0,6) oder `auto` (2 × Median NMAD der unabhängigen Pläne mit Kontrollfläche, aufgerundet auf `band_runden`). Mit `band: zelle` gilt die alte Variante U = 2σ pro Zelle.
+7. `uebergang`: Breite der Übergangszonen an den Grenzen der Regeln in m (Thesis 5,0, 0 = harte Grenzen wie Version 1.1).
 
 ## Ausgaben (Ordner `ausgabe/<gebiet>`)
 
@@ -76,6 +78,7 @@ Die Spalte `nmad` der Plantabelle ist in den Vorlagen mit den Werten aus Tabelle
 | `_karte.png` | Herkunft und Prüfung 2σ > U | Abbildung Kap. 6.6 |
 | `_protokoll.txt` | Parameter, Datum, Kennzahlen | Wiederholbarkeit |
 | `_mitte.asc` usw. | Raster 0,5 m, `_pruefen.asc` = 1 wo 2σ > U | GIS |
+| `_gewicht_dtm.asc` | Gewicht des DTM 2024 in der mittleren Fläche (0 bis 1), Übergangszonen zwischen 0 und 1 | Kontrolle |
 | `_behoerdenmodell.ifc` | IFC 4.3 mit denselben drei Flächen, erzeugt mit `ifc_export.py` (siehe unten) | Anhang 23, BIM-Software |
 | `_behoerdenmodell.dxf` | DXF R12 mit denselben drei Flächen als 3D-Flächen, erzeugt mit `dxf_export.py` (siehe unten) | Anhang 23, CAD |
 
@@ -118,6 +121,8 @@ python abb_3d.py
 4. Pläne mit NMAD > 0,5 m nur dort, wo kein anderer Plan vorliegt.
 
 Band: mitte ± U, überall gleich, auch auf Strassen (Thesis U = 0,60 m).
+
+Übergänge (ab Version 1.2): An den Grenzen der Regeln springt die mittlere Fläche nicht, sondern geht über die Breite `uebergang` (5 m) stetig über. Die Gewichte der Pläne laufen an ihrem Rand aus. Unveränderte Flächen (Regel 2) gehen zum Rand hin in das historische Mittel über. Neben Strassen folgt die Fläche zuerst der heutigen Strassenhöhe und geht dann in das historische Terrain über (Erschliessungsstrasse als Bezugspunkt, KGer LU 7H 21 290). Zuordnung der Zellen, σ und Prüfung 2σ > U bleiben gleich wie in Version 1.1. Das Protokoll nennt die Fläche der Übergangszonen, den Höhenunterschied benachbarter Zellen und die Abweichung vom historischen Mittel neben Strassen.
 
 Genauigkeit einer Zelle: σ = max(σ_int, σ_ext). σ_int = 1/√(Σ 1/NMAD²). σ_ext ist die gewichtete Streuung der Pläne um ihr Mittel. σ prüft das Band: Zellen mit 2σ > U sind im Einzelfall zu prüfen. Fehlt eine historische Grundlage und ist das heutige Terrain verändert, gilt der natürliche Geländeverlauf der Umgebung (§ 112a Abs. 2 lit. a PBG-LU), Einzelfall.
 
@@ -184,12 +189,11 @@ python vergleich_auto_manuell.py vergleich.yaml
 
 | Kennzahl | Hinderrain | Allewinde |
 |---|---|---|
-| mitte automatisch im manuellen Band (\|d\| ≤ U = 0,60 m) | 90,5 % | 96,9 % |
-| dito, manueller Plan 12 um +1,00 m korrigiert | 91,8 % | – |
-| Bänder überlappen (\|d\| ≤ 2U) | 96,7 % | 99,9 % |
-| Länge der HK mit gleicher Höhe wie manuell | 84,5 % | 96,8 % |
+| mitte automatisch im manuellen Band (\|d\| ≤ U = 0,60 m) | 93,6 % | 98,2 % |
+| Bänder überlappen (\|d\| ≤ 2U) | 97,7 % | 99,97 % |
+| Länge der HK mit gleicher Höhe wie manuell | 84,0 % | 96,8 % |
 
-Version 2.0 (ohne Koten): 84,7 % und 94,1 % im Band, 93,2 % und 99,6 % Überlappung.
+Werte mit behoerdenmodell.py 1.2 (Übergangszonen 5 m). Mit Version 1.1 ohne Übergänge: 90,8 % und 96,9 % im Band. Version 2.0 (ohne Koten): 84,7 % und 94,1 % im Band, 93,2 % und 99,6 % Überlappung.
 
 ### Grenzen
 

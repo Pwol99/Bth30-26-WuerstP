@@ -18,6 +18,13 @@ U ist im ganzen Gebiet gleich (band: fest). Mit band_wert: auto gilt
 U = k * Median der NMAD der unabhängigen Pläne mit Kontrollfläche,
 aufgerundet auf band_runden. Zellen mit k * sigma > U werden gekennzeichnet.
 
+Ab Version 1.2 springt die mittlere Fläche an den Grenzen der Regeln nicht
+mehr, sondern geht über eine Übergangszone (Parameter uebergang, in m) stetig
+über: Die Gewichte der Pläne laufen an ihrem Rand aus, unveränderte Flächen
+gehen zum Rand hin in das historische Mittel über, und neben Strassen folgt
+die Fläche zuerst der heutigen Strassenhöhe. Die Zuordnung der Zellen zu den
+Regeln und die Genauigkeit sigma bleiben unverändert.
+
 Alle Parameter stehen in der Konfigurationsdatei. Für ein neues Gebiet
 genügen eine neue Konfiguration und eine neue Plantabelle.
 
@@ -42,7 +49,7 @@ import yaml
 from matplotlib.path import Path as MPath
 from scipy import ndimage
 
-VERSION = "1.1"
+VERSION = "1.2"
 
 # Klassen der Prioritätsregel (Kap. 5.8, Tabelle "Regeln")
 K_STRASSE, K_UNVERAENDERT, K_MEHRERE, K_EIN_PLAN, K_ERSATZ, K_OHNE_HIST, K_KEINE = 1, 2, 3, 4, 5, 6, 0
@@ -70,6 +77,7 @@ STANDARD_PARAMETER = {
     "min_kontrollflaeche": 100.0,   # Mindestfläche für eine eigene NMAD [m2]
     "kopie_nmad": 0.05,             # Kreuzvergleich: NMAD <= Wert gilt als Kopie [m]
     "kopien_automatisch": False,    # True: erkannte Kopien ohne Eintrag in der Plantabelle übernehmen
+    "uebergang": 5.0,               # Breite der Übergangszonen an den Grenzen der Regeln [m], 0 = harte Grenzen
 }
 
 
@@ -530,6 +538,22 @@ def berechne(konfig_datei: Path):
     s_ext[n < 2] = np.nan
     s_hist = np.where(n >= 2, np.fmax(s_int, s_ext), s_int)
 
+    # Übergang zwischen Plänen: Gewicht läuft am Rand jedes Plans über die Breite T aus,
+    # damit das Mittel dort nicht springt, wo ein Plan endet (Genauigkeit unverändert)
+    T = float(par["uebergang"])
+    if T > 0:
+        rand = np.ones(H.shape)
+        for i in range(len(plaene)):
+            innen = nutzen[i] | ~im_perimeter            # Rand des Perimeters ist kein Planrand
+            if (~innen).any():
+                rand[i] = np.clip(ndimage.distance_transform_edt(innen, sampling=zs) / T, 1e-3, 1.0)
+        g_rand = np.where(nutzen, gewicht * rand, 0.0)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            h_glatt = (g_rand * np.nan_to_num(H)).sum(0) / g_rand.sum(0)
+        h_glatt[n == 0] = np.nan
+    else:
+        h_glatt = h_hist
+
     # ---- 6 Prioritätsregel pro Zelle
     s_ref = float(par["sigma_referenz"])
     k = float(par["k"])
@@ -552,7 +576,25 @@ def berechne(konfig_datei: Path):
 
     dtm_klasse = np.isin(klasse, [K_STRASSE, K_UNVERAENDERT, K_OHNE_HIST])
     hist_klasse = np.isin(klasse, [K_MEHRERE, K_EIN_PLAN, K_ERSATZ])
-    mitte = np.where(dtm_klasse, z_ref, np.where(hist_klasse, h_hist, np.nan))
+
+    # Übergänge statt Stufen: Gewicht w des DTM pro Zelle, mitte = w * DTM + (1 - w) * historisch
+    #   Strasse und DTM ohne historische Grundlage: w = 1, daneben fällt w über T auf 0
+    #   unverändert (Regel 2): w steigt vom Rand zum historischen Teil über T von 0 auf 1
+    #   historisch: w = 0, ausser neben Strassen
+    fest = np.isin(klasse, [K_STRASSE, K_OHNE_HIST]) & im_perimeter
+    unv = (klasse == K_UNVERAENDERT) & im_perimeter
+    w = np.where(dtm_klasse, 1.0, 0.0)
+    if T > 0:
+        def abstand(maske):                                 # Abstand zur nächsten Zelle der Maske [m]
+            return ndimage.distance_transform_edt(~maske, sampling=zs) if maske.any() else np.full(maske.shape, np.inf)
+        w_fest = np.clip(1.0 - abstand(fest) / T, 0.0, 1.0)
+        w_unv = np.where(unv, np.clip(abstand(hist_klasse & im_perimeter) / T, 0.0, 1.0), 0.0)
+        w = np.where(fest, 1.0, w_fest + (1.0 - w_fest) * w_unv)
+    w[~np.isfinite(h_glatt)] = 1.0
+    w[~np.isfinite(z_ref)] = 0.0
+    mitte = w * np.nan_to_num(z_ref) + (1.0 - w) * np.nan_to_num(h_glatt)
+    mitte[~(dtm_klasse | hist_klasse) | ~im_perimeter] = np.nan
+    uebergang = np.isfinite(mitte) & (w > 1e-6) & (w < 1 - 1e-6)
     sigma = np.where(dtm_klasse, s_ref, np.where(hist_klasse, s_hist, np.nan))
     if str(par["band"]).lower() == "fest":
         basis_nmad = [p["nmad"] for p in plaene if p["rolle"] == "regulär"
@@ -594,6 +636,10 @@ def berechne(konfig_datei: Path):
                   f"Anteil {k:g} sigma > U [%]"], zeilen_herkunft)
     anteil_pruef = 100.0 * (pruefen & im_perimeter).sum() / max((im_perimeter & np.isfinite(mitte)).sum(), 1)
     anteil_pruef_hist = 100.0 * (pruefen & hist_m).sum() / max(hist_m.sum(), 1)
+    stufen = np.concatenate([np.abs(np.diff(mitte, axis=a)).ravel() for a in (0, 1)])
+    stufen = stufen[np.isfinite(stufen)]
+    with np.errstate(invalid="ignore"):
+        abw_hist = np.abs(mitte - h_glatt)[hist_m & np.isfinite(h_glatt)]
 
     schreibe_csv(aus / f"{gebiet}_plaene.csv",
                  ["Plan", "Modell", "Plantyp", "Zeitstand", "Fläche im Perimeter [m2]", "Kontrollfläche [m2]",
@@ -629,7 +675,8 @@ def berechne(konfig_datei: Path):
     # Raster und LandXML
     for name, werte in (("mitte", mitte), ("unten", unten), ("oben", oben), ("sigma", sigma),
                         ("pruefen", np.where(np.isfinite(mitte), pruefen.astype(float), np.nan)),
-                        ("herkunft", np.where(im_perimeter, klasse.astype(float), np.nan))):
+                        ("herkunft", np.where(im_perimeter, klasse.astype(float), np.nan)),
+                        ("gewicht_dtm", np.where(np.isfinite(mitte), w, np.nan))):
         schreibe_asc(aus / f"{gebiet}_{name}.asc", werte, gitter)
     faktor = max(1, int(round(float(par["export_raster"]) / zs)))
     schreibe_landxml(aus / f"{gebiet}_behoerdenmodell.xml",
@@ -657,6 +704,13 @@ def berechne(konfig_datei: Path):
             im = sum(1 for z in kontroll_zeilen if z[9] == "ja")
             gesamt_k = sum(1 for z in kontroll_zeilen if z[9] != "ausserhalb")
             f.write(f"Baugesuchspunkte im Band: {im} von {gesamt_k}\n")
+        f.write(f"Übergangszonen (0 < Gewicht DTM < 1): {uebergang.sum() * zellflaeche:.0f} m2 "
+                f"({100.0 * uebergang.sum() / max(im_perimeter.sum(), 1):.1f} %)\n")
+        f.write(f"Höhenunterschied benachbarter Zellen mitte: Median {np.median(stufen):.2f} m, "
+                f"99 % {np.percentile(stufen, 99):.2f} m, max {stufen.max():.2f} m\n")
+        if abw_hist.size:
+            f.write(f"Historische Zellen mit |mitte - historisch| > U (Übergang an Strassen): "
+                    f"{100.0 * (abw_hist > U_fest).sum() / abw_hist.size:.1f} %, max {abw_hist.max():.2f} m\n")
     melde(f"  fertig: {aus}")
     for z in zeilen_herkunft:
         melde(f"    {z[0]:<42} {z[1]:>7} m2 {z[2]:5.1f} %  sigma {z[3]:.2f}  {k:g}sigma {z[4]:.2f}  > U {z[5]:5.1f} %")

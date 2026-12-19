@@ -18,3 +18,4 @@ profile:
 parameter:
   band: fest
   band_wert: 0.6   # 2 x Median NMAD der unabhängigen Pläne beider Testgebiete (0,28 m), aufgerundet
+  uebergang: 5.0   # Übergangszonen an den Grenzen der Regeln [m], ab Version 1.2
