@@ -1,0 +1,36 @@
+# Vergleich automatisch gegen manuell (Kap. 6.6). Aufruf im Ordner behoerdenmodell: python vergleich_auto_manuell.py vergleich.yaml
+ausgabe: ausgabe_auto/vergleich_auto_manuell.csv
+gebiete:
+  - gebiet: Hinderrain
+    auto: ausgabe_auto/hinderrain
+    manuell: ausgabe/hinderrain
+    perimeter: {datei: daten/perimeter_hinderrain.geojson}
+    band: 0.6
+    manuell_hk: ../../3D-HK-LN02        # manuell bewertete Höhenkurven (LN02)
+    linien:                              # Plan, Datei automatisch, Datei manuell
+      - [7, "E03_10_32a-d plus 33_12", "E03_10_32a-d plus 33_12"]
+      - [8, E03_05-32d2a, E03_05-32d2a]
+      - [9, E03_05-32d1, E03_05-32d1]
+      - [10, E03_05-32d3, E03_05-32d3]
+      - [11, E03_05-32d4, E03_05-32d4]
+      - [12, E02a_071, E02a_71]
+      - [13, "E03_10_32a-d plus 33_06", "E03_10_32a-d plus 33_06"]
+      - [14, E03_06-32d4_1971-1972, E03_06-32d4_1971-1972]
+      - [15, E03_07-28c1_32d4_Schönbühl_1917, E03_07-28c1_32d4_Schönbühl_1917]
+      - [20, B3.29_A300_2, B3.29_A300_2]
+  - gebiet: Allewinde
+    auto: ausgabe_auto/allewinde
+    manuell: ausgabe/allewinde
+    perimeter: {datei: daten/perimeter_allewinde.geojson}
+    band: 0.6
+    manuell_hk: ../../3D-HK-LN02
+    linien:
+      - [1, E03_07-08a3_15d3_Altstadt, E03_07-08a3_15d3_Altstadt]
+      - [2, E03_07-08c4_03a4_Rosenberg_1917, E03_07-08c4_03a4_Rosenberg_1917]
+      - [3, E03_08-08d0, E03_08-08d0]
+      - [4, E03_03-08d0_15a0, E03_03-08d0_15a0]
+      - [5, E03_05-08d2, E03_05-08d2]
+      - [6, E03_05-09c1, E02_05-09c1]
+      - [17, B3.29_A300_1, B3.29_A300_1]
+      - [18, E2a60, E2a60]
+      - [19, M035_04_73_07, M035_04_73_07]

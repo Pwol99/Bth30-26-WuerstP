@@ -1,0 +1,20 @@
+# Behördenmodell vollautomatisch, Kap. 5.8 / 6.6. Ergebnis: LandXML (TIN) und IFC 4.3. Aufruf im Ordner behoerdenmodell: python auto_behoerdenmodell.py auto_hinderrain.yaml
+gebiet: Hinderrain
+ausgabe: ausgabe_auto/hinderrain
+hoehenkurven_py: ../hoehenkurven.py   # Skript für Schritt 1 (liegt in der Wurzel des Repositorys)
+perimeter: {datei: daten/perimeter_hinderrain.geojson}
+dtm: {landxml: ../A20_Alle-Geländemodelle.xml, flaeche: HK-Kanton-2}   # DTM 2024 (HK Kanton), oder {raster: dtm2024.tif}
+av:
+  gebaeude: {datei: daten/261511_AV_hinterrain.DXF, layer: "01211"}
+  strassen: {datei: daten/261511_AV_hinterrain.DXF, layer: "01221"}
+  kontrollflaechen: {datei: daten/hinderrain-freieflaeche.dxf, layer: CONSTRUCTION_AREA}
+plaene:
+  scans: ../../Programmieren-ohnegit/Höhenkurven ZIP   # Planscans TIF + World-File
+  hk_2d: ../A16_HK-Automatisch                         # 2D-Höhenkurven aus hoehenkurven.py (fehlende werden erzeugt)
+  tabelle: daten/plaene_auto_hinderrain.csv
+profile:
+  - name: Profil 1
+    punkte: [[2667533.2284, 1209553.7723], [2667758.2284, 1209552.4346]]
+parameter:
+  band: fest
+  band_wert: 0.6

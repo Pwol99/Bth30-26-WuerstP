@@ -11,7 +11,7 @@ Die Skripte erfassen Höhenkurven aus gescannten historischen Plänen der Stadt 
 | `hoehenkurven.py` | Planscans (TIF + World-File) → Höhenkurven als 2D-Linien im DXF, dazu ein Kontrollbild je Plan |
 | `hk_ln02.py` | 3D-Höhenkurven von Plänen im alten Horizont → LN02 (−3.26 m) |
 | `requirements.txt` | benötigte Python-Pakete mit Version |
-| `behoerdenmodell/` | Behördenmodell als Band (Kap. 5.8): `behoerdenmodell.py`, `ifc_export.py` (IFC 4.3), Vorlagen pro Testgebiet, Anleitung in `behoerdenmodell/README.md` |
+| `behoerdenmodell/` | Behördenmodell als Band (Kap. 5.8): `behoerdenmodell.py`, Export nach IFC 4.3 und DXF, vollautomatische Herleitung `auto_behoerdenmodell.py` (Kap. 8), Vorlagen pro Testgebiet, Anleitung in `behoerdenmodell/README.md` |
 
 Ablauf der ganzen Bearbeitung:
 
@@ -74,13 +74,14 @@ Bei jedem neuen Öffnen der Anaconda Prompt zuerst wieder `conda activate hoehen
 
 ## Behördenmodell (Ordner behoerdenmodell)
 
-`behoerdenmodell.py` fasst die historischen Geländemodelle und das DTM 2024 pro Testgebiet zum massgebenden Terrain als Band zusammen (Flächen unten, mitte, oben). `ifc_export.py` schreibt das Ergebnis zusätzlich als IFC 4.3. Eingaben, Aufruf und Ausgaben stehen in `behoerdenmodell/README.md`. Die Eingabedaten (Geländemodelle, AV, Plantabellen) sind nicht im Repository enthalten.
+`behoerdenmodell.py` fasst die historischen Geländemodelle und das DTM 2024 pro Testgebiet zum massgebenden Terrain als Band zusammen (Flächen unten, mitte, oben). `ifc_export.py` und `dxf_export.py` schreiben das Ergebnis zusätzlich als IFC 4.3 und DXF. `auto_behoerdenmodell.py` leitet das Band ohne Handarbeit aus den Planscans her. Eingaben, Aufruf und Ausgaben stehen in `behoerdenmodell/README.md`. Die Eingabedaten (Geländemodelle, AV, Plantabellen) sind nicht im Repository enthalten, sie liegen in den Anhängen 16, 20 und 22 der Thesis.
 
 ```
 cd behoerdenmodell
 pip install numpy scipy matplotlib pyyaml ezdxf tifffile ifcopenshell
 python behoerdenmodell.py allewinde.yaml hinderrain.yaml
 python ifc_export.py ausgabe/allewinde/Allewinde_behoerdenmodell.xml --band 0.6
+python dxf_export.py ausgabe/allewinde/Allewinde_behoerdenmodell.xml
 ```
 
 ## Daten
@@ -189,7 +190,7 @@ Bth30-26-WuerstP/
 ├── hoehenkurven.py      Höhenkurven aus Planscans -> DXF
 ├── hk_ln02.py           3D-Höhenkurven alter Horizont -> LN02
 ├── requirements.txt     benötigte Python-Pakete
-├── behoerdenmodell/     Behördenmodell als Band und IFC-4.3-Export (Kap. 5.8)
+├── behoerdenmodell/     Behördenmodell als Band mit Export nach IFC 4.3 und DXF (Kap. 5.8, 8)
 ├── README.md
 ├── Höhenkurven ZIP/     Planscans (TIF + TFWX), nicht im Repository
 └── out/                 Ergebnisse von hoehenkurven.py, nicht im Repository

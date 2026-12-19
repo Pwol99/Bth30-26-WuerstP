@@ -2,7 +2,7 @@
 gebiet: Allewinde
 ausgabe: ausgabe/allewinde
 perimeter: {datei: daten/perimeter_allewinde.geojson}
-landxml: [../A19_Alle-Geländemodelle.xml]
+landxml: [../A20_Alle-Geländemodelle.xml]
 referenz: {landxml_flaeche: HK-Kanton}
 plaene: daten/plaene_allewinde.csv
 av:

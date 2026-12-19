@@ -1,0 +1,20 @@
+# Behördenmodell vollautomatisch, Kap. 5.8 / 6.6. Ergebnis: LandXML (TIN) und IFC 4.3. Aufruf im Ordner behoerdenmodell: python auto_behoerdenmodell.py auto_allewinde.yaml
+gebiet: Allewinde
+ausgabe: ausgabe_auto/allewinde
+hoehenkurven_py: ../hoehenkurven.py   # Skript für Schritt 1 (liegt in der Wurzel des Repositorys)
+perimeter: {datei: daten/perimeter_allewinde.geojson}
+dtm: {landxml: ../A20_Alle-Geländemodelle.xml, flaeche: HK-Kanton}   # DTM 2024 (HK Kanton), oder {raster: dtm2024.tif}
+av:
+  gebaeude: {datei: daten/261511_AV_allewinde.DXF, layer: "01211"}
+  strassen: {datei: daten/261511_AV_allewinde.DXF, layer: "01221"}
+  kontrollflaechen: {datei: daten/Allewinde-freieflaeche.dxf, layer: CONSTRUCTION_AREA}
+plaene:
+  scans: ../../Programmieren-ohnegit/Höhenkurven ZIP   # Planscans TIF + World-File
+  hk_2d: ../A16_HK-Automatisch                         # 2D-Höhenkurven aus hoehenkurven.py (fehlende werden erzeugt)
+  tabelle: daten/plaene_auto_allewinde.csv
+profile:
+  - name: Profil 6
+    punkte: [[2665799.7582, 1212416.0325], [2665974.7582, 1212416.0325]]
+parameter:
+  band: fest
+  band_wert: 0.6
