@@ -189,16 +189,16 @@ python vergleich_auto_manuell.py vergleich.yaml
 
 | Kennzahl | Hinderrain | Allewinde |
 |---|---|---|
-| mitte automatisch im manuellen Band (\|d\| ≤ U = 0,60 m) | 93,6 % | 98,2 % |
-| Bänder überlappen (\|d\| ≤ 2U) | 97,7 % | 99,97 % |
-| Länge der HK mit gleicher Höhe wie manuell | 84,0 % | 96,8 % |
+| mitte automatisch im manuellen Band (\|d\| ≤ U = 0,60 m) | 94,3 % | 98,2 % |
+| Bänder überlappen (\|d\| ≤ 2U) | 98,1 % | 99,97 % |
+| Länge der HK mit gleicher Höhe wie manuell | 85,9 % | 96,8 % |
 
-Werte mit behoerdenmodell.py 1.2 (Übergangszonen 5 m). Mit Version 1.1 ohne Übergänge: 90,8 % und 96,9 % im Band. Version 2.0 (ohne Koten): 84,7 % und 94,1 % im Band, 93,2 % und 99,6 % Überlappung.
+Werte mit behoerdenmodell.py 1.2 (Übergangszonen 5 m).
 
 ### Grenzen
 
 - Die Parameter sind an diesen zwei Gebieten eingestellt. Für ein neues Gebiet ist die Übereinstimmung nicht belegt.
-- Wo das heutige Terrain aufgeschüttet ist und keine Koten in der Nähe stehen, liegt der Anker im DTM 2024 zu hoch. In der Südostecke von Hinderrain (Aufschüttung rund 3 m) bleibt die automatische Höhe 1,5 bis 2 m über der manuellen.
+- Wo das heutige Terrain aufgeschüttet ist und keine Koten in der Nähe stehen, liegt der Anker im DTM 2024 zu hoch. In der Südostecke von Hinderrain (Aufschüttung rund 3 m) liegt die automatische Höhe im Median 1,8 m und höchstens 3,9 m über der manuellen.
 - Plan 15 (Schönbühl 1917): die östlichen Höhenkurven sind schwarz gezeichnet und werden von hoehenkurven.py nicht erfasst.
 - Die Texterkennung liest nicht alle Koten. Lesefehler, die zu den Nachbarkoten passen, bleiben unerkannt.
 - Die NMAD in den Kontrollflächen ist für die automatischen Pläne nicht unabhängig, weil die Höhenstufe dort aus dem DTM 2024 stammt.
